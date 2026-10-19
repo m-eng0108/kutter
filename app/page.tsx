@@ -54,8 +54,7 @@ export default function RamenApp() {
     try {
       const { data, error } = await supabase
         .from('ramens')
-        .select('*')
-        .order('date', { ascending: false });
+        .select('*');
 
       if (error) {
         console.error('データ取得エラー:', error);
@@ -75,6 +74,16 @@ export default function RamenApp() {
           wantAgain: item.want_again,
           images: item.images || [],
         }));
+        // 日付は "YYYY/M/D" の文字列なので、数値化して新しい順に並べ替える
+        // （同じ日の記録は登録が新しい順＝idが大きい順）
+        const toTime = (s: string) => {
+          const [y, m, d] = s.split('/').map(Number);
+          return new Date(y, (m || 1) - 1, d || 1).getTime();
+        };
+        formatted.sort((a, b) => {
+          const diff = toTime(b.date) - toTime(a.date);
+          return diff !== 0 ? diff : Number(b.id) - Number(a.id);
+        });
         setRamenList(formatted);
       }
     } catch (err) {
